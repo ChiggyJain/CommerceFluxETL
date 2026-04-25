@@ -76,9 +76,17 @@ This project demonstrates senior-level data engineering patterns:
 
 
 ## Local Run
+
 1. Install dependencies
    ```bash
    pip install -r requirements.txt
+   ```
+
+2. Environment Setup
+   ```bash
+   cp .env.example .env
+   Update .env with your local values.
+   ```
 
 2. Start infra
 ```bash
