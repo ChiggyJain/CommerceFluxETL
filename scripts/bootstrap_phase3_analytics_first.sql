@@ -67,3 +67,10 @@ CREATE TABLE IF NOT EXISTS kpi_top_customers (
   KEY idx_ktc_revenue (snapshot_date, paid_revenue)
   
 );
+
+ALTER TABLE fact_order_payment
+  MODIFY customer_id BIGINT NULL,
+  MODIFY order_status VARCHAR(50) NULL,
+  MODIFY order_amount DECIMAL(12,2) NULL,
+  MODIFY order_created_at DATETIME NULL,
+  MODIFY order_updated_at DATETIME NULL;
