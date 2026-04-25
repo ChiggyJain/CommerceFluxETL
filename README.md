@@ -83,7 +83,7 @@ This project demonstrates senior-level data engineering patterns:
 2. Start infra
 ```bash
    cd infra/docker-compose
-   docker compose up -d
+   docker compose down -v && docker compose build --no-cache && docker compose up -d --force-recreate
 ```
 
 3. Register Debezium connector
@@ -117,6 +117,10 @@ This project demonstrates senior-level data engineering patterns:
 ```
    pytest -q tests/unit
    pytest -q tests/integration/test_kpi_updater.py
+```
+8. Kafka UI
+```
+   http://localhost:8080
 ```
 
 
