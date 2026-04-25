@@ -125,11 +125,11 @@ def run() -> None:
             raw_text = msg.value().decode("utf-8", errors="replace")
             try:
                 # converted message value into json format
-                print(f"msg: {msg}")
-                print(f"raw_text: {raw_text}")
-                print(f"msg.value(): {msg.value()}")
+                print(f"msg: {msg}\n")
+                print(f"raw_text: {raw_text}\n")
+                print(f"msg.value(): {msg.value()}\n")
                 payload = parse_json(msg.value())
-                print(f"payload: {payload}")
+                print(f"payload: {payload}\n")
                 # validating the payload with topic using our own defined pydantic model settings
                 validated = validate_payload(msg.topic(), payload)
                 # adding some extra key-value pairs
