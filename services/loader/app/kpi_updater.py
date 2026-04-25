@@ -129,4 +129,4 @@ def refresh_top_customers(target_date: str, top_n: int = 10) -> None:
 def refresh_all_kpis_for_date(target_date: str) -> None:
     refresh_daily_sales(target_date)
     refresh_payment_success_rate(target_date)
-    # refresh_top_customers(target_date)
+    refresh_top_customers(target_date)
