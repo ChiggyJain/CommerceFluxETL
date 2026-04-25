@@ -22,6 +22,6 @@ curl -s http://localhost:8083/connectors/commerceflux-mysql-cdc/status
 If connector is missing, create it again =>
 
 curl -X POST http://localhost:8083/connectors \
--H "Content-Type: application/json" \
---data @../../configs/mysql-commerceflux-connector.json
+    -H "Content-Type: application/json" \
+    --data @configs/mysql-commerceflux-connector.json
 
