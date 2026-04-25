@@ -38,7 +38,7 @@ VALUES
 
 INSERT INTO payments 
 (order_id, payment_status, payment_method, paid_amount) 
-VALUES (101, 'SUCCESS', 'UPI', 499.99);
+VALUES (1, 'SUCCESS', 'UPI', 499.99);
 
 
 Kafka UI =>
