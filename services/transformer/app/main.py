@@ -128,9 +128,10 @@ def run() -> None:
                 print(f"msg: {msg}\n")
                 print(f"raw_text: {raw_text}\n")
                 print(f"msg.value(): {msg.value()}\n")
-                payload = parse_json(msg.value())
-                print(f"payload: {payload}\n")
+                parse_json_data = parse_json(msg.value())
+                print(f"parse_json_data: {parse_json_data}\n")
                 # validating the payload with topic using our own defined pydantic model settings
+                actual_payload = parse_json_data.get("payload")
                 validated = validate_payload(msg.topic(), payload)
                 print(f"validated: {validated}\n")
                 # adding some extra key-value pairs
