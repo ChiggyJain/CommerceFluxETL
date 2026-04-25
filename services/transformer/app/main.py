@@ -120,26 +120,26 @@ def run() -> None:
         
         # iterating each message
         for msg in batch:
-            raw_text = msg.value.decode("utf-8", errors="replace")
+            raw_text = msg.value().decode("utf-8", errors="replace")
             try:
                 # converted message value into json format
                 print(f"msg: {msg}")
                 print(f"raw_text: {raw_text}")
-                print(f"msg.value: {msg.value}")
-                payload = parse_json(msg.value)
+                print(f"msg.value(): {msg.value()}")
+                payload = parse_json(msg.value())
                 print(f"payload: {payload}")
                 # validating the payload with topic using our own defined pydantic model settings
-                validated = validate_payload(msg.topic, payload)
+                validated = validate_payload(msg.topic(), payload)
                 # adding some extra key-value pairs
                 enriched = {
                     **validated,
                     "transformed_at": datetime.now(timezone.utc).isoformat(),
-                    "source_topic": msg.topic,
-                    "source_partition": msg.partition,
-                    "source_offset": msg.offset,
+                    "source_topic": msg.topic(),
+                    "source_partition": msg.partition(),
+                    "source_offset": msg.offset(),
                 }
-                out_topic = target_topic(msg.topic)
-                key = validated.get("id", f"{msg.partition}-{msg.offset}")
+                out_topic = target_topic(msg.topic())
+                key = validated.get("id", f"{msg.partition()}-{msg.offset()}")
                 # publishing data into another topic
                 print(f"out_topic: {out_topic}, key: {key}")
                 # just storing the message Buffers messages in memory
@@ -154,16 +154,16 @@ def run() -> None:
                 # storing topic details into dead letter topic queue for further detailed analysis
                 logger.error(
                     "Validation/parse failed topic=%s partition=%s offset=%s err=%s",
-                    msg.topic,
-                    msg.partition,
-                    msg.offset,
+                    msg.topic(),
+                    msg.partition(),
+                    msg.offset(),
                     exc,
                 )
                 send_dlq(
                     producer=producer,
-                    source_topic=msg.topic,
-                    partition=msg.partition,
-                    offset=msg.offset,
+                    source_topic=msg.topic(),
+                    partition=msg.partition(),
+                    offset=msg.offset(),
                     raw_value=raw_text,
                     err=str(exc),
                 )
