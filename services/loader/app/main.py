@@ -9,23 +9,41 @@ from libs.common.db import get_mysql_engine
 from libs.common.logger import get_logger
 from libs.common.schemas import CuratedOrderEvent, CuratedPaymentEvent
 
+
+# getting logger object
 logger = get_logger("loader")
 
 
-def get_consumer() -> Consumer:
-    conf = {
+# this function return producer instances based on given configurations
+def get_producer() -> Producer:
+    return Producer({
         "bootstrap.servers": settings.kafka_bootstrap_servers,
+        # durability
+        "acks": "all",
+        # retries
+        "retries": 5,
+        # idempotence
+        "enable.idempotence": True,
+        # batching (recommended)
+        "linger.ms": 10,
+        "batch.num.messages": 10000,
+    })
+
+
+# this function return consumer instances based on given configurations
+def get_consumer() -> Consumer:
+    consumer = Consumer({
+        "bootstrap.servers": settings.kafka_bootstrap_servers,
+        # group id
         "group.id": settings.loader_group_id,
-        "auto.offset.reset": "earliest",
+        # manual commit
         "enable.auto.commit": False,
-    }
-    consumer = Consumer(conf)
+        # offset reset policy
+        "auto.offset.reset": "earliest",
+    })
+    # subscribe to topics
     consumer.subscribe(settings.loader_topics)
     return consumer
-
-
-def get_producer() -> Producer:
-    return Producer({"bootstrap.servers": settings.kafka_bootstrap_servers})
 
 
 def send_dlq(producer: Producer, error: str, msg_value: str, topic: str, partition: int, offset: int) -> None:
@@ -115,42 +133,50 @@ def upsert_payment(event: CuratedPaymentEvent) -> None:
 
 
 def run() -> None:
+
+    # logger information will be print on console
     logger.info("Loader started. Topics=%s", settings.loader_topics)
+
     consumer = get_consumer()
     producer = get_producer()
 
+    # infinte loop
     try:
         while True:
+            # consuming the single message at a time only
             msg = consumer.poll(1.0)
             if msg is None:
                 continue
             if msg.error():
                 logger.error("Kafka error: %s", msg.error())
                 continue
-
             raw_value = msg.value().decode("utf-8", errors="replace")
+            print(f"raw_value: {raw_value}\n")
             topic = msg.topic()
             partition = msg.partition()
             offset = msg.offset()
-
             try:
                 payload = json.loads(raw_value)
-
+                print(f"payload: {payload}\n")
                 if topic.endswith(".orders"):
                     event = CuratedOrderEvent.model_validate(payload)
+                    # inserting records into mysql respective tables
                     upsert_order(event)
                 elif topic.endswith(".payments"):
+                    # inserting records into mysql respective tables
                     event = CuratedPaymentEvent.model_validate(payload)
                     upsert_payment(event)
                 else:
                     raise ValueError(f"Unsupported topic: {topic}")
-
-                consumer.commit(message=msg, asynchronous=False)
-
             except (json.JSONDecodeError, ValidationError, ValueError, Exception) as exc:
+                # if any exception occured then logger showing error on console
+                # storing topic details into dead letter topic queue for further detailed analysis
                 logger.exception("Loader failed at %s[%s]@%s", topic, partition, offset)
                 send_dlq(producer, str(exc), raw_value, topic, partition, offset)
+            # committing the consumed single respective message at a time only
+            consumer.commit(message=msg, asynchronous=False)
 
+    # consumer.close() ensures cleanup always happens, even on crash or Ctrl+C.
     finally:
         consumer.close()
 
