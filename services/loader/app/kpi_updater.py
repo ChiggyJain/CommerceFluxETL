@@ -23,6 +23,7 @@ def refresh_daily_sales(target_date: str) -> None:
         AND order_status IN ('CONFIRMED', 'SHIPPED', 'DELIVERED')
         AND order_amount>0
         AND DATE(order_created_at) = :target_date
+        HAVING total_orders>0
         ON DUPLICATE KEY UPDATE
             total_orders = VALUES(total_orders),
             gross_revenue = VALUES(gross_revenue),
