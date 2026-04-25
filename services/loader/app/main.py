@@ -148,9 +148,10 @@ def run() -> None:
     # logger information will be print on console
     logger.info("Loader started. Topics=%s", settings.loader_topics)
 
-    consumer = get_consumer()
+    # getting instances of producer and consumer
     producer = get_producer()
-
+    consumer = get_consumer()
+    
     # infinte loop
     try:
         while True:
