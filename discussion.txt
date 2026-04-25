@@ -1,7 +1,7 @@
 
 
 Making directory and file commands =>
-mkdir -p services/transformer/app && touch services/transformer/app/main.py
+mkdir -p services/loader/app && touch services/loader/app/main.py
 
 App Server Start Commands =>
 uvicorn services.api.app.main:app --host 0.0.0.0 --port 8000 --reload
@@ -11,6 +11,7 @@ docker compose down -v && docker compose build --no-cache && docker compose up -
 docker start $(docker ps -aq)
 docker stop $(docker ps -aq)
 docker exec -it 9ad6f5a5be2d bash
+docker exec -i commerceflux-mysql mysql -uroot -pc < scripts/bootstrap_analytics_phase3.sql
 
 
 Connector exists =>
