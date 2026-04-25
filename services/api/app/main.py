@@ -48,7 +48,14 @@ async def kpi_payment_success_rate(from_date:str, to_date: str) -> PaymentSucces
         raise HTTPException(status_code=500, detail="Failed to fetch payment success KPI")
 
 
-@app.get("/kpi/top-customers")
-async def kpi_top_customers(from_date: str, to_date: str) -> dict:
-    data = fetch_top_customers(from_date, to_date)
-    return {"count": len(data), "items": data}
+@app.get(
+    "/kpi/top-customers",
+    response_model=TopCustomersResponse,
+    responses={500: {"model": ErrorResponse}},
+)
+async def kpi_top_customers(from_date: str, to_date: str) -> TopCustomersResponse:
+    try:
+        data = fetch_top_customers(from_date, to_date)
+        return TopCustomersResponse(count=len(data), items=data)
+    except QueryExecutionError:
+        raise HTTPException(status_code=500, detail="Failed to fetch top customers KPI")
