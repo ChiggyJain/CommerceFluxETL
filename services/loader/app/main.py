@@ -208,11 +208,13 @@ def run() -> None:
                     # inserting records into mysql respective tables
                     upsert_order_fact(event)
                     target_date = extract_date(event.created_at)
+                    # refreshing kpis respective mysql tables
                     refresh_all_kpis_for_date(target_date)
                 elif topic.endswith(".payments"):
                     # inserting records into mysql respective tables
                     event = CuratedPaymentEvent.model_validate(payload)
                     upsert_payment_fact(event)
+                    # refreshing kpis respective mysql tables
                     target_date = extract_date(event.created_at)
                     refresh_all_kpis_for_date(target_date)
                 else:
