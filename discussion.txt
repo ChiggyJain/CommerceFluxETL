@@ -5,6 +5,7 @@ uvicorn services.api.app.main:app --host 0.0.0.0 --port 8000 --reload
 Docker commands =>
 docker compose down -v && docker compose build --no-cache && docker compose up -d --force-recreate
 docker start $(docker ps -aq)
+docker stop $(docker ps -aq)
 
 
 Connector exists =>
