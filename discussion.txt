@@ -31,7 +31,15 @@ curl -X POST http://localhost:8083/connectors \
 
 Mysql Query =>
 
-INSERT INTO orders (customer_id, order_status, order_amount) VALUES (101, 'CREATED', 499.99);
+INSERT INTO orders 
+(customer_id, order_status, order_amount) 
+VALUES 
+(101, 'CREATED', 499.99);
+
+INSERT INTO payments 
+(order_id, payment_status, payment_method, paid_amount) 
+VALUES (101, 'SUCCESS', 'UPI', 499.99);
+
 
 Kafka UI =>
 http://localhost:8080
