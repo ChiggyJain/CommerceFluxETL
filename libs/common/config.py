@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     redis_port: int = 6379
 
     # kafka related environment variables
-    kafka_bootstrap_servers: str = "localhost:9092"
+    kafka_bootstrap_servers: str = "localhost:29092"
 
     # kafka consumer group id means (all consumer will be listed inside this consumer group)
     transformer_group_id: str = "commerceflux-transformer-v1"
