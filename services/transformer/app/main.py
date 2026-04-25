@@ -1,7 +1,7 @@
 
 import json
 from datetime import datetime, timezone
-from kafka import KafkaConsumer, KafkaProducer
+from confluent_kafka import Consumer, Producer
 from pydantic import ValidationError
 from libs.common.config import settings
 from libs.common.logger import get_logger
@@ -12,32 +12,36 @@ logger = get_logger("transformer")
 
 
 # this function return producer instances based on given configurations
-def make_producer() -> KafkaProducer:
-    return KafkaProducer(
-        # server attach
-        bootstrap_servers=settings.kafka_bootstrap_servers,
-        # if all replicas acknowledge about delivered the messages
-        acks="all",
-        retries=5,
-        key_serializer=lambda k: str(k).encode("utf-8"),
-        value_serializer=lambda v: json.dumps(v, default=str).encode("utf-8"),
-    )
+def make_producer() -> Producer:
+    return Producer({
+        "bootstrap.servers": settings.kafka_bootstrap_servers,
+        # durability
+        "acks": "all",
+        # retries
+        "retries": 5,
+        # idempotence
+        "enable.idempotence": True,
+        # batching (recommended)
+        "linger.ms": 10,
+        "batch.num.messages": 10000,
+    })
 
 
 # this function return consumer instances based on given configurations
-def make_consumer() -> KafkaConsumer:
-    return KafkaConsumer(
-        # list of topics passed for subscribing (to consume the message)
-        *settings.transformer_topics,
-        # server attach
-        bootstrap_servers=settings.kafka_bootstrap_servers,
-        # consumer group id
-        group_id=settings.transformer_group_id,
-        # once any consumer consume message then consumer have to commit the message manually only
-        enable_auto_commit=False,
-        # message will be consume from begining
-        auto_offset_reset="earliest",
-    )
+def make_consumer() -> Consumer:
+    consumer = Consumer({
+        "bootstrap.servers": settings.kafka_bootstrap_servers,
+        # group id
+        "group.id": settings.transformer_group_id,
+        # manual commit
+        "enable.auto.commit": False,
+        # offset reset policy
+        "auto.offset.reset": "earliest",
+    })
+    # subscribe to topics
+    consumer.subscribe(settings.transformer_topics)
+    return consumer
+
 
 # this function convert bytes into json format
 def parse_json(raw_bytes: bytes) -> dict:

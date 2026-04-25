@@ -10,6 +10,7 @@ Docker commands =>
 docker compose down -v && docker compose build --no-cache && docker compose up -d --force-recreate
 docker start $(docker ps -aq)
 docker stop $(docker ps -aq)
+docker exec -it 9ad6f5a5be2d bash
 
 
 Connector exists =>
@@ -25,3 +26,14 @@ curl -X POST http://localhost:8083/connectors \
     -H "Content-Type: application/json" \
     --data @configs/mysql-commerceflux-connector.json
 
+
+Mysql Query =>
+
+INSERT INTO orders (customer_id, order_status, order_amount) VALUES (101, 'CREATED', 499.99);
+
+Kafka UI =>
+http://localhost:8080
+
+
+Run the consumer scripts =>
+python3 -m services.transformer.app.main
