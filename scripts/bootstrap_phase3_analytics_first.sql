@@ -1,7 +1,7 @@
 
 USE commerceflux;
 
--- 1) Core fact table (latest state per order)
+
 CREATE TABLE IF NOT EXISTS fact_order_payment (
 
   order_id BIGINT PRIMARY KEY,
@@ -27,7 +27,6 @@ CREATE TABLE IF NOT EXISTS fact_order_payment (
 );
 
 
--- 2) KPI: Daily sales
 CREATE TABLE IF NOT EXISTS kpi_daily_sales (
 
   sales_date DATE PRIMARY KEY,
@@ -41,7 +40,6 @@ CREATE TABLE IF NOT EXISTS kpi_daily_sales (
 );
 
 
--- 3) KPI: Daily payment success rate
 CREATE TABLE IF NOT EXISTS kpi_payment_success_rate (
 
   kpi_date DATE PRIMARY KEY,
