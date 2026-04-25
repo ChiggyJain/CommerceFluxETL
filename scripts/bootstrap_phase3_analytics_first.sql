@@ -6,11 +6,11 @@ CREATE TABLE IF NOT EXISTS fact_order_payment (
 
   order_id BIGINT PRIMARY KEY,
   customer_id BIGINT NULL,
-  order_status VARCHAR(50) NOT NULL,
-  order_amount DECIMAL(12,2) NOT NULL,
+  order_status VARCHAR(50) NULL,
+  order_amount DECIMAL(12,2) NULL,
   source_order_ts_ms BIGINT NULL,
-  order_created_at DATETIME NOT NULL,
-  order_updated_at DATETIME NOT NULL,
+  order_created_at DATETIME NULL,
+  order_updated_at DATETIME NULL;
   payment_id BIGINT NULL,
   payment_status VARCHAR(50) NULL,
   payment_method VARCHAR(50) NULL,
@@ -31,10 +31,10 @@ CREATE TABLE IF NOT EXISTS fact_order_payment (
 CREATE TABLE IF NOT EXISTS kpi_daily_sales (
 
   sales_date DATE PRIMARY KEY,
-  total_orders BIGINT NOT NULL,
-  gross_revenue DECIMAL(14,2) NOT NULL,
-  paid_orders BIGINT NOT NULL,
-  paid_revenue DECIMAL(14,2) NOT NULL,
+  total_orders BIGINT NOT NULL DEFAULT 0,
+  gross_revenue DECIMAL(14,2) NOT NULL DEFAULT 0.00,
+  paid_orders BIGINT NOT NULL DEFAULT 0,
+  paid_revenue DECIMAL(14,2) NOT NULL DEFAULT 0.00,
   updated_at DATETIME NOT NULL,
   KEY idx_kds_updated_at (updated_at)
 
@@ -45,9 +45,9 @@ CREATE TABLE IF NOT EXISTS kpi_daily_sales (
 CREATE TABLE IF NOT EXISTS kpi_payment_success_rate (
 
   kpi_date DATE PRIMARY KEY,
-  total_payments BIGINT NOT NULL,
-  success_payments BIGINT NOT NULL,
-  success_rate_pct DECIMAL(5,2) NOT NULL,
+  total_payments BIGINT NOT NULL DEFAULT 0,
+  success_payments BIGINT NOT NULL DEFAULT 0,
+  success_rate_pct DECIMAL(5,2) NOT NULL DEFAULT 0.00,
   updated_at DATETIME NOT NULL,
   KEY idx_kpsr_updated_at (updated_at)
 
@@ -58,9 +58,9 @@ CREATE TABLE IF NOT EXISTS kpi_top_customers (
 
   snapshot_date DATE NOT NULL,
   customer_id BIGINT NOT NULL,
-  paid_orders BIGINT NOT NULL,
-  paid_revenue DECIMAL(14,2) NOT NULL,
-  rank_no INT NOT NULL,
+  paid_orders BIGINT NOT NULL DEFAULT 0,
+  paid_revenue DECIMAL(14,2) NOT NULL DEFAULT 0.00,
+  rank_no INT NOT NULL DEFAULT 0,
   updated_at DATETIME NOT NULL,
   PRIMARY KEY (snapshot_date, customer_id),
   KEY idx_ktc_rank (snapshot_date, rank_no),
@@ -68,9 +68,3 @@ CREATE TABLE IF NOT EXISTS kpi_top_customers (
   
 );
 
-ALTER TABLE fact_order_payment
-  MODIFY customer_id BIGINT NULL,
-  MODIFY order_status VARCHAR(50) NULL,
-  MODIFY order_amount DECIMAL(12,2) NULL,
-  MODIFY order_created_at DATETIME NULL,
-  MODIFY order_updated_at DATETIME NULL;
