@@ -62,23 +62,27 @@ def send_dlq(producer: Producer, error: str, msg_value: str, topic: str, partiti
     producer.flush()
 
 
-def upsert_order(event: CuratedOrderEvent) -> None:
+def upsert_order_fact(event: CuratedOrderEvent) -> None:
     sql = text(
         """
-        INSERT INTO orders_analytics
-        (order_id, customer_id, order_status, order_amount, created_at, updated_at, source_ts_ms, transformed_at)
-        VALUES
-        (:order_id, :customer_id, :order_status, :order_amount, :created_at, :updated_at, :source_ts_ms, :transformed_at)
+        INSERT INTO fact_order_payment (
+            order_id, customer_id, order_status, order_amount,
+            order_created_at, order_updated_at, source_order_ts_ms, transformed_at
+        ) VALUES (
+            :order_id, :customer_id, :order_status, :order_amount,
+            :order_created_at, :order_updated_at, :source_order_ts_ms, :transformed_at
+        )
         ON DUPLICATE KEY UPDATE
-          customer_id = VALUES(customer_id),
-          order_status = VALUES(order_status),
-          order_amount = VALUES(order_amount),
-          created_at = VALUES(created_at),
-          updated_at = VALUES(updated_at),
-          source_ts_ms = VALUES(source_ts_ms),
-          transformed_at = VALUES(transformed_at)
+            customer_id = VALUES(customer_id),
+            order_status = VALUES(order_status),
+            order_amount = VALUES(order_amount),
+            order_created_at = VALUES(order_created_at),
+            order_updated_at = VALUES(order_updated_at),
+            source_order_ts_ms = VALUES(source_order_ts_ms),
+            transformed_at = VALUES(transformed_at)
         """
     )
+
     engine = get_mysql_engine()
     with engine.begin() as conn:
         conn.execute(
@@ -88,48 +92,55 @@ def upsert_order(event: CuratedOrderEvent) -> None:
                 "customer_id": event.customer_id,
                 "order_status": event.order_status,
                 "order_amount": str(event.order_amount),
-                "created_at": event.created_at,
-                "updated_at": event.updated_at,
-                "source_ts_ms": event.source_ts_ms,
+                "order_created_at": event.created_at,
+                "order_updated_at": event.updated_at,
+                "source_order_ts_ms": event.source_ts_ms,
                 "transformed_at": event.transformed_at,
             },
         )
 
 
-def upsert_payment(event: CuratedPaymentEvent) -> None:
+
+def upsert_payment_fact(event: CuratedPaymentEvent) -> None:
     sql = text(
         """
-        INSERT INTO payments_analytics
-        (payment_id, order_id, payment_status, payment_method, paid_amount, created_at, updated_at, source_ts_ms, transformed_at)
-        VALUES
-        (:payment_id, :order_id, :payment_status, :payment_method, :paid_amount, :created_at, :updated_at, :source_ts_ms, :transformed_at)
+        INSERT INTO fact_order_payment (
+            order_id, payment_id, payment_status, payment_method, paid_amount,
+            payment_created_at, payment_updated_at, source_payment_ts_ms, transformed_at
+        ) VALUES (
+            :order_id, :payment_id, :payment_status, :payment_method, :paid_amount,
+            :payment_created_at, :payment_updated_at, :source_payment_ts_ms, :transformed_at
+        )
         ON DUPLICATE KEY UPDATE
-          order_id = VALUES(order_id),
-          payment_status = VALUES(payment_status),
-          payment_method = VALUES(payment_method),
-          paid_amount = VALUES(paid_amount),
-          created_at = VALUES(created_at),
-          updated_at = VALUES(updated_at),
-          source_ts_ms = VALUES(source_ts_ms),
-          transformed_at = VALUES(transformed_at)
+            payment_id = VALUES(payment_id),
+            payment_status = VALUES(payment_status),
+            payment_method = VALUES(payment_method),
+            paid_amount = VALUES(paid_amount),
+            payment_created_at = VALUES(payment_created_at),
+            payment_updated_at = VALUES(payment_updated_at),
+            source_payment_ts_ms = VALUES(source_payment_ts_ms),
+            transformed_at = VALUES(transformed_at)
         """
     )
+
     engine = get_mysql_engine()
     with engine.begin() as conn:
         conn.execute(
             sql,
             {
-                "payment_id": event.id,
                 "order_id": event.order_id,
+                "payment_id": event.id,
                 "payment_status": event.payment_status,
                 "payment_method": event.payment_method,
                 "paid_amount": str(event.paid_amount),
-                "created_at": event.created_at,
-                "updated_at": event.updated_at,
-                "source_ts_ms": event.source_ts_ms,
+                "payment_created_at": event.created_at,
+                "payment_updated_at": event.updated_at,
+                "source_payment_ts_ms": event.source_ts_ms,
                 "transformed_at": event.transformed_at,
             },
         )
+
+
 
 
 def run() -> None:
@@ -161,11 +172,11 @@ def run() -> None:
                 if topic.endswith(".orders"):
                     event = CuratedOrderEvent.model_validate(payload)
                     # inserting records into mysql respective tables
-                    upsert_order(event)
+                    upsert_order_fact(event)
                 elif topic.endswith(".payments"):
                     # inserting records into mysql respective tables
                     event = CuratedPaymentEvent.model_validate(payload)
-                    upsert_payment(event)
+                    upsert_payment_fact(event)
                 else:
                     raise ValueError(f"Unsupported topic: {topic}")
             except (json.JSONDecodeError, ValidationError, ValueError, Exception) as exc:
