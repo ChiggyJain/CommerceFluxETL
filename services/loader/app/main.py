@@ -14,6 +14,33 @@ from libs.common.schemas import CuratedOrderEvent, CuratedPaymentEvent
 logger = get_logger("loader")
 
 
+def normalize_datetime(dt):
+
+    if dt is None:
+        return None
+    # Epoch milliseconds (Debezium source_ts_ms)
+    if isinstance(dt, (int, float)):
+        return datetime.fromtimestamp(dt / 1000, tz=timezone.utc).replace(tzinfo=None)
+    # String handling
+    if isinstance(dt, str):
+        dt = dt.strip()
+        # Handle Z (UTC)
+        if dt.endswith("Z"):
+            dt = dt.replace("Z", "+00:00")
+        try:
+            return datetime.fromisoformat(dt) \
+                .astimezone(timezone.utc) \
+                .replace(tzinfo=None)
+        except Exception as e:
+            raise ValueError(f"Invalid datetime string: {dt}") from e
+    # Already datetime
+    if isinstance(dt, datetime):
+        return dt.replace(tzinfo=None)
+
+    raise TypeError(f"Unsupported datetime type: {type(dt)}")
+
+
+
 # this function return producer instances based on given configurations
 def get_producer() -> Producer:
     return Producer({
@@ -92,10 +119,10 @@ def upsert_order_fact(event: CuratedOrderEvent) -> None:
                 "customer_id": event.customer_id,
                 "order_status": event.order_status,
                 "order_amount": str(event.order_amount),
-                "order_created_at": event.created_at,
-                "order_updated_at": event.updated_at,
+                "order_created_at": normalize_datetime(event.created_at),
+                "order_updated_at": normalize_datetime(event.updated_at),
                 "source_order_ts_ms": event.source_ts_ms,
-                "transformed_at": event.transformed_at,
+                "transformed_at": normalize_datetime(event.transformed_at),
             },
         )
 
@@ -133,10 +160,10 @@ def upsert_payment_fact(event: CuratedPaymentEvent) -> None:
                 "payment_status": event.payment_status,
                 "payment_method": event.payment_method,
                 "paid_amount": str(event.paid_amount),
-                "payment_created_at": event.created_at,
-                "payment_updated_at": event.updated_at,
+                "payment_created_at": normalize_datetime(event.created_at),
+                "payment_updated_at": normalize_datetime(event.updated_at),
                 "source_payment_ts_ms": event.source_ts_ms,
-                "transformed_at": event.transformed_at,
+                "transformed_at": normalize_datetime(event.transformed_at),
             },
         )
 

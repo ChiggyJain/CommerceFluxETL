@@ -1,8 +1,10 @@
 annotated-types==0.7.0
 anyio==4.13.0
 certifi==2026.4.22
+cffi==2.0.0
 click==8.3.3
 confluent-kafka==2.14.0
+cryptography==47.0.0
 fastapi==0.115.0
 greenlet==3.4.0
 h11==0.16.0
@@ -13,6 +15,7 @@ idna==3.13
 iniconfig==2.3.0
 packaging==26.2
 pluggy==1.6.0
+pycparser==3.0
 pydantic==2.9.2
 pydantic-settings==2.5.2
 pydantic_core==2.23.4
