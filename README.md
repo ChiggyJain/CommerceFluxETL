@@ -44,6 +44,37 @@ This project demonstrates senior-level data engineering patterns:
 - `kpi_payment_success_rate`
 - `kpi_top_customers`
 
+## Flow
+1. **Source OLTP**: MySQL tables (`orders`, `payments`)
+2. **CDC**: Debezium MySQL connector reads binlog
+3. **Streaming Bus**: Kafka topics (`commerceflux.cdc.commerceflux.orders`, `...payments`)
+4. **Transformer**:
+   - Consume CDC topics
+   - Validate with Pydantic
+   - Publish curated events
+   - Send bad events to `commerceflux.dlq`
+5. **Loader**:
+   - Consume curated topics
+   - Upsert into `fact_order_payment`
+   - Refresh KPI tables:
+     - `kpi_daily_sales`
+     - `kpi_payment_success_rate`
+     - `kpi_top_customers`
+   - Send failed loads to `commerceflux.loader.dlq`
+6. **Serving**: FastAPI reads KPI marts and exposes endpoints
+
+## Reliability Controls
+- Consumer group offsets (at-least-once pipeline)
+- Idempotent DB upserts (`ON DUPLICATE KEY UPDATE`)
+- DLQ for transform/load failures
+- Re-runnable KPI refresh per date
+
+## Design Notes
+- `fact_order_payment` stores latest state at order granularity
+- KPI tables are materialized for fast API reads
+- CDC path is log-based (production-style) instead of trigger-based
+
+
 ## Local Run
 1. Install dependencies
    ```bash
