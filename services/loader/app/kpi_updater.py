@@ -87,7 +87,7 @@ def refresh_top_customers(target_date: str, top_n: int = 10) -> None:
             customer_id,
             COALESCE(COUNT(*), 0) AS paid_orders,
             COALESCE(SUM(paid_amount), 0) AS paid_revenue,
-            ROW_NUMBER() OVER (ORDER BY COALESCE(SUM(paid_amount), 0), DESC, customer_id ASC) AS rank_no
+            ROW_NUMBER() OVER (ORDER BY SUM(paid_amount) DESC, customer_id ASC) AS rank_no
             FROM fact_order_payment
             WHERE 1
             AND payment_status = 'SUCCESS'
