@@ -30,7 +30,7 @@ FLUSH PRIVILEGES;
 CREATE TABLE IF NOT EXISTS fact_order_payment (
 
   order_id BIGINT PRIMARY KEY,
-  customer_id BIGINT NOT NULL,
+  customer_id BIGINT NULL,
   order_status VARCHAR(50) NOT NULL,
   order_amount DECIMAL(12,2) NOT NULL,
   source_order_ts_ms BIGINT NULL,
