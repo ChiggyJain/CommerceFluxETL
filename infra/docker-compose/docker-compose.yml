@@ -1,0 +1,104 @@
+
+# version: "3.9"
+
+# all services are defined
+services:
+
+  # mysql services
+  mysql:
+    # mysql pulling image name
+    image: mysql:8.0
+    # mysql container-name
+    container_name: commerceflux-mysql
+    # command
+    command:
+      - --server-id=223344
+      - --log-bin=mysql-bin
+      - --binlog-format=ROW
+      - --binlog-row-image=FULL
+    # mysql container environment variables 
+    environment:
+      MYSQL_ROOT_PASSWORD: c
+      MYSQL_DATABASE: commerceflux
+    # mysql container listening ports
+    ports:
+      - "3307:3306"
+    # mysql container volumes
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ../../scripts/init_mysql.sql:/docker-entrypoint-initdb.d/init_mysql.sql
+
+  # kafka services (controller, broker, cluster)
+  kafka:
+    # kafka pulling image name
+    image: confluentinc/cp-kafka:7.6.1
+    # kafka container name
+    container_name: commerceflux-kafka
+    # kafka container environment variables with one node only
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: "broker,controller"
+      KAFKA_LISTENERS: "PLAINTEXT://kafka:9092,CONTROLLER://kafka:9093"
+      KAFKA_ADVERTISED_LISTENERS: "PLAINTEXT://kafka:9092"
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: "PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT"
+      KAFKA_CONTROLLER_LISTENER_NAMES: "CONTROLLER"
+      KAFKA_CONTROLLER_QUORUM_VOTERS: "1@kafka:9093"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      CLUSTER_ID: "MkU3OEVBNTcwNTJENDM2Qk"
+    # kafka container listening ports
+    ports:
+      - "9092:9092"
+    # kafka volumes
+    volumes:
+      - kafka_data:/bitnami/kafka
+
+  # kafka connect services for listening cdc concept from mysql binlogs
+  kafka-connect:
+    # image pulling
+    image: debezium/connect:2.6
+    # container name
+    container_name: commerceflux-kafka-connect
+    # this services depends on means (It will this services when all dependency is completed)
+    depends_on:
+      - kafka
+      - mysql
+    # listening ports
+    ports:
+      - "8083:8083"
+    # environment variables
+    environment:
+      BOOTSTRAP_SERVERS: kafka:9092
+      GROUP_ID: 1
+      CONFIG_STORAGE_TOPIC: commerceflux.connect.configs
+      OFFSET_STORAGE_TOPIC: commerceflux.connect.offsets
+      STATUS_STORAGE_TOPIC: commerceflux.connect.status
+      CONFIG_STORAGE_REPLICATION_FACTOR: 1
+      OFFSET_STORAGE_REPLICATION_FACTOR: 1
+      STATUS_STORAGE_REPLICATION_FACTOR: 1
+      KEY_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      VALUE_CONVERTER: org.apache.kafka.connect.json.JsonConverter
+      KEY_CONVERTER_SCHEMAS_ENABLE: "false"
+      VALUE_CONVERTER_SCHEMAS_ENABLE: "false"
+
+  # kafka UI services
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: commerceflux-kafka-ui
+    depends_on:
+      - kafka
+      - kafka-connect
+    ports:
+      - "8080:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: commerceflux
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+      KAFKA_CLUSTERS_0_KAFKACONNECT_0_NAME: debezium-connect
+      KAFKA_CLUSTERS_0_KAFKACONNECT_0_ADDRESS: http://kafka-connect:8083
+
+# all volumes listed
+volumes:
+  mysql_data:
+  kafka_data:

@@ -1,0 +1,22 @@
+
+App Server Start Commands =>
+uvicorn services.api.app.main:app --host 0.0.0.0 --port 8000 --reload
+
+Docker commands =>
+docker compose down -v && docker compose build --no-cache && docker compose up -d --force-recreate
+docker start $(docker ps -aq)
+
+
+Connector exists =>
+curl -s http://localhost:8083/connectors
+
+Connector health =>
+curl -s http://localhost:8083/connectors/commerceflux-mysql-cdc/status
+
+
+If connector is missing, create it again =>
+
+curl -X POST http://localhost:8083/connectors \
+-H "Content-Type: application/json" \
+--data @../../configs/mysql-commerceflux-connector.json
+
