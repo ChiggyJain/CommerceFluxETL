@@ -88,8 +88,10 @@ def send_dlq(
         "raw_value": raw_value,
         "failed_at": datetime.now(timezone.utc).isoformat(),
     }
-    producer.send(settings.transformer_dlq_topic, value=dlq_payload)
-
+    producer.produce(
+        topic=settings.transformer_dlq_topic,
+        value=json.dumps(dlq_payload, default=str).encode("utf-8"),
+    )
 
 
 def run() -> None:
