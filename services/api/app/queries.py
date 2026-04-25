@@ -1,11 +1,25 @@
 
 from sqlalchemy import text
 from libs.common.db import get_mysql_engine
+from sqlalchemy.exc import SQLAlchemyError
 
+
+class QueryExecutionError(Exception):
+    pass
+
+
+def _run_query(sql: str, params: dict) -> list[dict]:
+    try:
+        engine = get_mysql_engine()
+        with engine.connect() as conn:
+            rows = conn.execute(text(sql), params).mappings().all()
+        return [dict(r) for r in rows]
+    except SQLAlchemyError as exc:
+        raise QueryExecutionError(str(exc)) from exc
+    
 
 def fetch_daily_sales(from_date: str, to_date: str) -> list[dict]:
-    sql = text(
-        """
+    sql = """
         SELECT
         sales_date,
         total_orders,
@@ -18,11 +32,7 @@ def fetch_daily_sales(from_date: str, to_date: str) -> list[dict]:
         AND sales_date BETWEEN :from_date AND :to_date
         ORDER BY sales_date DESC
         """
-    )
-    engine = get_mysql_engine()
-    with engine.connect() as conn:
-        rows = conn.execute(sql, {"from_date":from_date, "to_date":to_date}).mappings().all()
-    return [dict(r) for r in rows]
+    return _run_query(sql, {"from_date":from_date, "to_date":to_date})
 
 
 def fetch_payment_success_rate(from_date: str, to_date: str) -> list[dict]:
