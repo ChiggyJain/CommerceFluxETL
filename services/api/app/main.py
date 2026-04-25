@@ -27,7 +27,7 @@ async def health() -> dict:
     response_model=DailySalesResponse,
     responses={500: {"model": ErrorResponse}},
 )
-async def kpi_daily_sales(from_date:str, to_date: str) -> dict:
+async def kpi_daily_sales(from_date:str, to_date: str) -> DailySalesResponse:
     try:
         data = fetch_daily_sales(from_date, to_date)
         return DailySalesResponse(count=len(data), items=data)
@@ -35,10 +35,17 @@ async def kpi_daily_sales(from_date:str, to_date: str) -> dict:
         raise HTTPException(status_code=500, detail="Failed to fetch daily sales KPI")
 
 
-@app.get("/kpi/payment-success-rate")
-async def kpi_payment_success_rate(from_date:str, to_date: str) -> dict:
-    data = fetch_payment_success_rate(from_date, to_date)
-    return {"count": len(data), "items": data}
+@app.get(
+    "/kpi/payment-success-rate",
+    response_model=PaymentSuccessRateResponse,
+    responses={500: {"model": ErrorResponse}},
+)
+async def kpi_payment_success_rate(from_date:str, to_date: str) -> PaymentSuccessRateResponse:
+    try:
+        data = fetch_payment_success_rate(from_date, to_date)
+        return PaymentSuccessRateResponse(count=len(data), items=data)
+    except QueryExecutionError:
+        raise HTTPException(status_code=500, detail="Failed to fetch payment success KPI")
 
 
 @app.get("/kpi/top-customers")

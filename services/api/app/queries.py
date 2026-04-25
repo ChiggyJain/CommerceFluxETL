@@ -36,8 +36,7 @@ def fetch_daily_sales(from_date: str, to_date: str) -> list[dict]:
 
 
 def fetch_payment_success_rate(from_date: str, to_date: str) -> list[dict]:
-    sql = text(
-        """
+    sql = """
         SELECT
         kpi_date,
         total_payments,
@@ -49,11 +48,7 @@ def fetch_payment_success_rate(from_date: str, to_date: str) -> list[dict]:
         AND kpi_date BETWEEN :from_date AND :to_date
         ORDER BY kpi_date DESC
         """
-    )
-    engine = get_mysql_engine()
-    with engine.connect() as conn:
-        rows = conn.execute(sql, {"from_date":from_date, "to_date":to_date}).mappings().all()
-    return [dict(r) for r in rows]
+    return _run_query(sql, {"from_date":from_date, "to_date":to_date})
 
 
 def fetch_top_customers(from_date: str, to_date: str) -> list[dict]:
