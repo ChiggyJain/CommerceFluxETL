@@ -12,9 +12,9 @@ def refresh_daily_sales(target_date: str) -> None:
         )
         SELECT
         :target_date AS sales_date,
-        COUNT(*) AS total_orders,
+        COALESCE(COUNT(*), 0) AS total_orders,
         COALESCE(SUM(order_amount), 0) AS gross_revenue,
-        SUM(CASE WHEN payment_status = 'SUCCESS' THEN 1 ELSE 0 END) AS paid_orders,
+        COALESCE(SUM(CASE WHEN payment_status = 'SUCCESS' THEN 1 ELSE 0 END), 0) AS paid_orders,
         COALESCE(SUM(CASE WHEN payment_status = 'SUCCESS' THEN paid_amount ELSE 0 END), 0) AS paid_revenue,
         NOW() AS updated_at
         FROM fact_order_payment
@@ -42,12 +42,12 @@ def refresh_payment_success_rate(target_date: str) -> None:
         )
         SELECT
         :target_date AS kpi_date,
-        COUNT(*) AS total_payments,
-        SUM(CASE WHEN payment_status = 'SUCCESS' THEN 1 ELSE 0 END) AS success_payments,
-        CASE
+        COALESCE(COUNT(*), 0) AS total_payments,
+        COALESCE(SUM(CASE WHEN payment_status = 'SUCCESS' THEN 1 ELSE 0 END), 0) AS success_payments,
+        COALESCE((CASE
             WHEN COUNT(*) = 0 THEN 0
             ELSE ROUND((SUM(CASE WHEN payment_status = 'SUCCESS' THEN 1 ELSE 0 END) * 100.0) / COUNT(*), 2)
-        END AS success_rate_pct,
+        END), 0) AS success_rate_pct,
         NOW() AS updated_at
         FROM fact_order_payment
         WHERE 1
@@ -85,9 +85,9 @@ def refresh_top_customers(target_date: str, top_n: int = 10) -> None:
         FROM (
             SELECT
             customer_id,
-            COUNT(*) AS paid_orders,
-            SUM(paid_amount) AS paid_revenue,
-            ROW_NUMBER() OVER (ORDER BY SUM(paid_amount) DESC, customer_id ASC) AS rank_no
+            COALESCE(COUNT(*), 0) AS paid_orders,
+            COALESCE(SUM(paid_amount), 0) AS paid_revenue,
+            ROW_NUMBER() OVER (ORDER BY COALESCE(SUM(paid_amount), 0) DESC, customer_id ASC) AS rank_no
             FROM fact_order_payment
             WHERE 1
             AND payment_status = 'SUCCESS'
