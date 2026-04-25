@@ -48,3 +48,38 @@ This project demonstrates senior-level data engineering patterns:
 1. Install dependencies
    ```bash
    pip install -r requirements.txt
+
+2. Start infra
+cd infra/docker-compose
+docker compose up -d
+
+3. Register Debezium connector
+curl -X POST http://localhost:8083/connectors \
+  -H "Content-Type: application/json" \
+  --data @configs/mysql-commerceflux-connector.json
+
+4. Bootstrap analytics tables
+cd ../..
+docker exec -i commerceflux-mysql mysql -uroot -proot < scripts/bootstrap_phase3_analytics_first.sql
+
+5. Run transformer + loader + API
+uvicorn services.api.app.main:app --reload --port 8000
+python3 -m services.transformer.app.main
+python3 -m services.loader.app.main
+
+## KPI Endpoints
+GET /kpi/daily-sales?from_date=2026-04-25&to_date=2026-04-30
+GET /kpi/payment-success-rate?from_date=2026-04-25&to_date=2026-04-30
+GET /kpi/top-customers?from_date=2026-04-25&to_date=2026-04-30
+
+
+## Testing
+pytest -q tests/unit
+pytest -q tests/integration/test_kpi_updater.py
+
+
+
+
+
+
+
