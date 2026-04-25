@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS fact_order_payment (
   order_amount DECIMAL(12,2) NULL,
   source_order_ts_ms BIGINT NULL,
   order_created_at DATETIME NULL,
-  order_updated_at DATETIME NULL;
+  order_updated_at DATETIME NULL,
   payment_id BIGINT NULL,
   payment_status VARCHAR(50) NULL,
   payment_method VARCHAR(50) NULL,
