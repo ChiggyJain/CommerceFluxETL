@@ -12,6 +12,8 @@ docker start $(docker ps -aq)
 docker stop $(docker ps -aq)
 docker exec -it 9ad6f5a5be2d bash
 docker exec -i commerceflux-mysql mysql -uroot -pc < scripts/bootstrap_analytics_phase3.sql
+docker exec -i commerceflux-mysql mysql -uroot -pc < scripts/bootstrap_phase3_analytics_first.sql
+docker exec -it commerceflux-mysql mysql -uroot -proot -D commerceflux -e "SHOW TABLES LIKE 'fact_order_payment'; SHOW TABLES LIKE 'kpi_daily_sales'; SHOW TABLES LIKE 'kpi_payment_success_rate'; SHOW TABLES LIKE 'kpi_top_customers';"
 
 
 Connector exists =>
