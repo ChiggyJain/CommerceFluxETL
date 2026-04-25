@@ -64,6 +64,7 @@ def refresh_payment_success_rate(target_date: str) -> None:
         AND payment_method IS NOT NULL
         AND paid_amount>=0
         AND DATE(payment_created_at) = :target_date
+        HAVING total_payments>0
         ON DUPLICATE KEY UPDATE
             total_payments = VALUES(total_payments),
             success_payments = VALUES(success_payments),
@@ -127,5 +128,5 @@ def refresh_top_customers(target_date: str, top_n: int = 10) -> None:
 
 def refresh_all_kpis_for_date(target_date: str) -> None:
     refresh_daily_sales(target_date)
-    # refresh_payment_success_rate(target_date)
+    refresh_payment_success_rate(target_date)
     # refresh_top_customers(target_date)
