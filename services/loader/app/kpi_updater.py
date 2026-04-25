@@ -20,7 +20,7 @@ def refresh_daily_sales(target_date: str) -> None:
         FROM fact_order_payment
         WHERE 1
         AND customer_id>0
-        AND order_status IN ('CONFIRMED', 'SHIPPED', 'DELIVERED')
+        AND order_status IN ('CONFIRMED', 'PACKED', 'SHIPPED', 'DELIVERED')
         AND order_amount>0
         AND DATE(order_created_at) = :target_date
         HAVING total_orders>0
@@ -57,7 +57,7 @@ def refresh_payment_success_rate(target_date: str) -> None:
         WHERE 1
         AND order_id>0
         AND customer_id>0
-        AND order_status IN ('CONFIRMED', 'SHIPPED', 'DELIVERED')
+        AND order_status IN ('CONFIRMED', 'PACKED', 'SHIPPED', 'DELIVERED')
         AND order_amount>0
         AND payment_id IS NOT NULL
         AND payment_status IS NOT NULL
@@ -104,7 +104,7 @@ def refresh_top_customers(target_date: str, top_n: int = 10) -> None:
             WHERE 1
             AND order_id>0
             AND customer_id>0
-            AND order_status IN ('CONFIRMED', 'SHIPPED', 'DELIVERED')
+            AND order_status IN ('CONFIRMED', 'PACKED', 'SHIPPED', 'DELIVERED')
             AND order_amount>0
             AND payment_id IS NOT NULL
             AND payment_status = 'SUCCESS'
