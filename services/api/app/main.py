@@ -35,8 +35,13 @@ async def create_order(payload: CreateOrderRequest) -> CreateResponse:
         result = conn.execute(
             text(
                 """
-                INSERT INTO orders (customer_id, order_status, order_amount)
-                VALUES (:customer_id, :order_status, :order_amount)
+                INSERT INTO orders 
+                (   customer_id, order_status, order_amount
+                )
+                VALUES 
+                (
+                    :customer_id, :order_status, :order_amount
+                )
                 """
             ),
             {
