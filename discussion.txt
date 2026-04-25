@@ -59,3 +59,5 @@ python3 -m services.transformer.app.main
 # this scripts will be consume message of currated order and payment events only
 python3 -m services.loader.app.main
 
+CREATED, CONFIRMED, SHIPPED, DELIVERED
+SUCCESS, PENDING, FAILED

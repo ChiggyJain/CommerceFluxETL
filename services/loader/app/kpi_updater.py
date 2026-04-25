@@ -19,6 +19,9 @@ def refresh_daily_sales(target_date: str) -> None:
         NOW() AS updated_at
         FROM fact_order_payment
         WHERE 1
+        AND customer_id>0
+        AND order_status IN ('CONFIRMED', 'SHIPPED', 'DELIVERED')
+        AND order_amount>0
         AND DATE(order_created_at) = :target_date
         ON DUPLICATE KEY UPDATE
             total_orders = VALUES(total_orders),
@@ -51,7 +54,14 @@ def refresh_payment_success_rate(target_date: str) -> None:
         NOW() AS updated_at
         FROM fact_order_payment
         WHERE 1
+        AND order_id>0
+        AND customer_id>0
+        AND order_status IN ('CONFIRMED', 'SHIPPED', 'DELIVERED')
+        AND order_amount>0
+        AND payment_id IS NOT NULL
         AND payment_status IS NOT NULL
+        AND payment_method IS NOT NULL
+        AND paid_amount>=0
         AND DATE(payment_created_at) = :target_date
         ON DUPLICATE KEY UPDATE
             total_payments = VALUES(total_payments),
@@ -90,13 +100,20 @@ def refresh_top_customers(target_date: str, top_n: int = 10) -> None:
             ROW_NUMBER() OVER (ORDER BY SUM(paid_amount) DESC, customer_id ASC) AS rank_no
             FROM fact_order_payment
             WHERE 1
+            AND order_id>0
+            AND customer_id>0
+            AND order_status IN ('CONFIRMED', 'SHIPPED', 'DELIVERED')
+            AND order_amount>0
+            AND payment_id IS NOT NULL
             AND payment_status = 'SUCCESS'
-            AND customer_id IS NOT NULL
+            AND payment_method IS NOT NULL
+            AND paid_amount>0
             AND DATE(payment_created_at) = :target_date
             GROUP BY customer_id
         ) ranked
         WHERE 1
-        AND ranked.rank_no <= :top_n
+        AND ranked.rank_no>=0
+        AND ranked.rank_no<=:top_n
         """
     )
 
