@@ -132,6 +132,7 @@ def run() -> None:
                 print(f"payload: {payload}\n")
                 # validating the payload with topic using our own defined pydantic model settings
                 validated = validate_payload(msg.topic(), payload)
+                print(f"validated: {validated}\n")
                 # adding some extra key-value pairs
                 enriched = {
                     **validated,
