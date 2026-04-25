@@ -44,30 +44,37 @@ def test_refresh_all_kpis_for_date():
     refresh_all_kpis_for_date(target_date)
 
     with engine.connect() as conn:
+
+        # fetching daily sales records based on given target-date
         daily = conn.execute(
             text("SELECT total_orders, gross_revenue, paid_orders, paid_revenue FROM kpi_daily_sales WHERE sales_date = :d"),
             {"d": target_date},
         ).mappings().one()
 
+        # fetching payment success rate record based on given target-date
         success = conn.execute(
             text("SELECT total_payments, success_payments, success_rate_pct FROM kpi_payment_success_rate WHERE kpi_date = :d"),
             {"d": target_date},
         ).mappings().one()
 
+        # fetching top n customer record based on given target-date
         top = conn.execute(
             text("SELECT customer_id, paid_orders, paid_revenue, rank_no FROM kpi_top_customers WHERE snapshot_date = :d ORDER BY rank_no ASC"),
             {"d": target_date},
         ).mappings().all()
 
+    # checking assertion sales records
     assert daily["total_orders"] == 3
     assert float(daily["gross_revenue"]) == 1500.00
     assert daily["paid_orders"] == 2
     assert float(daily["paid_revenue"]) == 800.00
 
+    # checking assertion payment success records
     assert success["total_payments"] == 3
     assert success["success_payments"] == 2
     assert float(success["success_rate_pct"]) == 66.67
 
+    # checking assertion top n customer records
     assert len(top) >= 1
     assert top[0]["customer_id"] == 101
     assert top[0]["rank_no"] == 1
