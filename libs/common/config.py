@@ -20,12 +20,9 @@ class Settings(BaseSettings):
     redis_host: str = "localhost"
     redis_port: int = 6379
 
-    # kafka related environment variables
+    # kafka 
     kafka_bootstrap_servers: str = "localhost:29092"
-
-    # kafka consumer group id means (all consumer will be listed inside this consumer group)
     transformer_group_id: str = "commerceflux-transformer-v1"
-    # kafka topics commas saperated
     transformer_input_topics: str = (
         "commerceflux.cdc.commerceflux.orders,commerceflux.cdc.commerceflux.payments"
     )
@@ -35,6 +32,15 @@ class Settings(BaseSettings):
     @property
     def transformer_topics(self) -> list[str]:
         return [t.strip() for t in self.transformer_input_topics.split(",") if t.strip()]
+
+    loader_group_id: str = "commerceflux-loader-v1"
+    loader_input_topics: str = "commerceflux.curated.orders,commerceflux.curated.payments"
+    loader_dlq_topic: str = "commerceflux.loader.dlq"
+
+    @property
+    def loader_topics(self) -> list[str]:
+        return [t.strip() for t in self.loader_input_topics.split(",") if t.strip()]
+    
     
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8")
 

@@ -54,4 +54,38 @@ class PaymentEvent(CDCMeta):
     created_at: str
     updated_at: str
 
+
+class CuratedOrderEvent(BaseModel):
+    id: int
+    customer_id: int
+    order_status: str
+    order_amount: Decimal
+    created_at: str
+    updated_at: str
+    op: str
+    table: str
+    source_ts_ms: int
+    transformed_at: datetime
+    source_topic: str
+    source_partition: int
+    source_offset: int
+
+
+class CuratedPaymentEvent(BaseModel):
+    id: int
+    order_id: int
+    payment_status: str
+    payment_method: str
+    paid_amount: Decimal
+    created_at: str
+    updated_at: str
+    op: str
+    table: str
+    source_ts_ms: int
+    transformed_at: datetime
+    source_topic: str
+    source_partition: int
+    source_offset: int
+
+    
     
