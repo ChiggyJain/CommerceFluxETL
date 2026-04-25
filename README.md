@@ -88,34 +88,34 @@ This project demonstrates senior-level data engineering patterns:
    Update .env with your local values.
    ```
 
-2. Start infra
-```bash
+3. Start infra
+   ```bash
    cd infra/docker-compose
    docker compose down -v && docker compose build --no-cache && docker compose up -d --force-recreate
-```
+   ```
 
-3. Register Debezium connector
-```bash
+4. Register Debezium connector
+   ```bash
    curl -X POST http://localhost:8083/connectors \
    -H "Content-Type: application/json" \
    --data @configs/mysql-commerceflux-connector.json
-```
+   ```
 
-4. Bootstrap analytics tables
-```bash
+5. Bootstrap analytics tables
+   ```bash
    cd ../..
    docker exec -i commerceflux-mysql mysql -uroot -pc < scripts/bootstrap_phase3_analytics_first.sql
-```
+   ```
 
-5. Run transformer + loader + API
-```bash
+6. Run transformer + loader + API
+   ```bash
    uvicorn services.api.app.main:app --reload --port 8000
    python3 -m services.transformer.app.main
    python3 -m services.loader.app.main
-```
+   ```
 
-6. Order creating Endpoints
-```
+7. Order creating Endpoints
+   ```
    POST http://0.0.0.0:8000/app/orders
    Params:
    {
@@ -123,10 +123,10 @@ This project demonstrates senior-level data engineering patterns:
       "order_status" : "AnyOnePossibleValueAre['CREATED', 'CONFIRMED', 'PACKED', 'SHIPPED', 'DELIVERED', 'CANCELLED']",
       "order_amount" : "PutHereAnyAmount"
    }
-```
+   ```
 
-7. Payment creating Endpoints [After order creation]
-```
+8. Payment creating Endpoints [After order creation]
+   ```
    POST http://0.0.0.0:8000/app/payments
    Params:
    {
@@ -135,25 +135,25 @@ This project demonstrates senior-level data engineering patterns:
       "payment_method" : "AnyOnePossibleValueAre['UPI', 'CARD', 'NETBANKING']",
       "paid_amount" : "Put-Here-OrderAmt-Which-You-Have-Used-Against-Given-OrderID-Only"
    }
-```
+   ```
 
-8. KPI Endpoints
-```
+9. KPI Endpoints
+   ```
    GET /kpi/daily-sales?from_date=Put-Here-Any-Date(YYYY-MM-DD)&to_date=(YYYY-MM-DD)
    GET /kpi/payment-success-rate?from_date=Put-Here-Any-Date(YYYY-MM-DD)&to_date=(YYYY-MM-DD)
    GET /kpi/top-customers?from_date=Put-Here-Any-Date(YYYY-MM-DD)&to_date=(YYYY-MM-DD)
-```
+   ```
 
-9. Testing
-```
-   pytest -q tests/unit
-   pytest -q tests/integration/test_kpi_updater.py
-```
+10. Testing
+      ```
+      pytest -q tests/unit
+      pytest -q tests/integration/test_kpi_updater.py
+      ```
 
-10. Kafka UI
-```
-   http://localhost:8080
-```
+11. Kafka UI
+      ```
+      http://localhost:8080
+      ```
 
 
 
