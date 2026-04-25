@@ -8,11 +8,17 @@ from libs.common.config import settings
 from libs.common.db import get_mysql_engine
 from libs.common.logger import get_logger
 from libs.common.schemas import CuratedOrderEvent, CuratedPaymentEvent
+from services.loader.app.kpi_updater import refresh_all_kpis_for_date
+
 
 
 # getting logger object
 logger = get_logger("loader")
 
+
+def extract_date(dt_text: str) -> str:
+    # supports "YYYY-MM-DD HH:MM:SS" and ISO formats
+    return dt_text.split("T")[0].split(" ")[0]
 
 def normalize_datetime(dt):
 
@@ -201,10 +207,14 @@ def run() -> None:
                     event = CuratedOrderEvent.model_validate(payload)
                     # inserting records into mysql respective tables
                     upsert_order_fact(event)
+                    target_date = extract_date(event.created_at)
+                    refresh_all_kpis_for_date(target_date)
                 elif topic.endswith(".payments"):
                     # inserting records into mysql respective tables
                     event = CuratedPaymentEvent.model_validate(payload)
                     upsert_payment_fact(event)
+                    target_date = extract_date(event.created_at)
+                    refresh_all_kpis_for_date(target_date)
                 else:
                     raise ValueError(f"Unsupported topic: {topic}")
             except (json.JSONDecodeError, ValidationError, ValueError, Exception) as exc:
