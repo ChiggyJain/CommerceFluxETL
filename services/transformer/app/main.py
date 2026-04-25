@@ -6,6 +6,7 @@ from pydantic import ValidationError
 from libs.common.config import settings
 from libs.common.logger import get_logger
 from libs.common.schemas import OrderEvent, PaymentEvent
+import time
 
 # getting logger object
 logger = get_logger("transformer")
@@ -72,7 +73,7 @@ def validate_payload(source_topic: str, payload: dict) -> dict:
 
 
 def send_dlq(
-    producer: KafkaProducer,
+    producer: Producer,
     source_topic: str,
     partition: int,
     offset: int,
@@ -102,66 +103,76 @@ def run() -> None:
     # infinte loop
     while True:
 
-        # consumer polling the records in given batches size
-        batch = consumer.poll(timeout_ms=1500, max_records=200)
+        batch = []
+        start_time = time.time()
 
-        # if batche empty loop continue to fetch again data
+        # collecting 200 messages in batches
+        while len(batch) < 200 and (time.time() - start_time) < 1.5:
+            msg = consumer.poll(0.1)
+            if msg is None:
+                continue
+            if msg.error():
+                continue
+            batch.append(msg)
+        
         if not batch:
             continue
         
-        # if batches data found
-        # each (Topic + Partition) : Having list of messages
-        for tp, messages in batch.items():
-            print(f"TP: {tp}")
-            # iterating each message
-            for msg in messages:
-                raw_text = msg.value.decode("utf-8", errors="replace")
-                try:
-                    # converted message value into json format
-                    print(f"msg: {msg}")
-                    print(f"raw_text: {raw_text}")
-                    print(f"msg.value: {msg.value}")
-                    payload = parse_json(msg.value)
-                    print(f"payload: {payload}")
-                    # validating the payload with topic using our own defined pydantic model settings
-                    validated = validate_payload(msg.topic, payload)
-                    # adding some extra key-value pairs
-                    enriched = {
-                        **validated,
-                        "transformed_at": datetime.now(timezone.utc).isoformat(),
-                        "source_topic": msg.topic,
-                        "source_partition": msg.partition,
-                        "source_offset": msg.offset,
-                    }
-                    out_topic = target_topic(msg.topic)
-                    key = validated.get("id", f"{msg.partition}-{msg.offset}")
-                    # publishing data into another topic
-                    print(f"out_topic: {out_topic}, key: {key}")
-                    # just storing the message Buffers messages in memory
-                    # Batches them for efficiency
-                    producer.send(out_topic, key=key, value=enriched)
-                except (json.JSONDecodeError, ValidationError, ValueError) as exc:
-                    # if any exception occured then logger showing error on console
-                    # storing topic details into dead letter topic queue for further detailed analysis
-                    logger.error(
-                        "Validation/parse failed topic=%s partition=%s offset=%s err=%s",
-                        msg.topic,
-                        msg.partition,
-                        msg.offset,
-                        exc,
-                    )
-                    send_dlq(
-                        producer=producer,
-                        source_topic=msg.topic,
-                        partition=msg.partition,
-                        offset=msg.offset,
-                        raw_value=raw_text,
-                        err=str(exc),
-                    )
-        # all buffered batches messages are send to kafka in one network call
-        producer.flush()
-        # commit the batches message in one shot even if message processing is succesed/failed
-        consumer.commit()
+        # iterating each message
+        for msg in batch:
+            raw_text = msg.value.decode("utf-8", errors="replace")
+            try:
+                # converted message value into json format
+                print(f"msg: {msg}")
+                print(f"raw_text: {raw_text}")
+                print(f"msg.value: {msg.value}")
+                payload = parse_json(msg.value)
+                print(f"payload: {payload}")
+                # validating the payload with topic using our own defined pydantic model settings
+                validated = validate_payload(msg.topic, payload)
+                # adding some extra key-value pairs
+                enriched = {
+                    **validated,
+                    "transformed_at": datetime.now(timezone.utc).isoformat(),
+                    "source_topic": msg.topic,
+                    "source_partition": msg.partition,
+                    "source_offset": msg.offset,
+                }
+                out_topic = target_topic(msg.topic)
+                key = validated.get("id", f"{msg.partition}-{msg.offset}")
+                # publishing data into another topic
+                print(f"out_topic: {out_topic}, key: {key}")
+                # just storing the message Buffers messages in memory
+                # Batches them for efficiency
+                producer.produce(
+                    topic=out_topic,
+                    key=str(key).encode("utf-8"),
+                    value=json.dumps(enriched, default=str).encode("utf-8"),
+                )
+            except (json.JSONDecodeError, ValidationError, ValueError) as exc:
+                # if any exception occured then logger showing error on console
+                # storing topic details into dead letter topic queue for further detailed analysis
+                logger.error(
+                    "Validation/parse failed topic=%s partition=%s offset=%s err=%s",
+                    msg.topic,
+                    msg.partition,
+                    msg.offset,
+                    exc,
+                )
+                send_dlq(
+                    producer=producer,
+                    source_topic=msg.topic,
+                    partition=msg.partition,
+                    offset=msg.offset,
+                    raw_value=raw_text,
+                    err=str(exc),
+                )
+        
+        if batch:
+            # all buffered batches messages are send to kafka in one network call
+            producer.flush()
+            # commit the batches message in one shot even if message processing is succesed/failed
+            consumer.commit()
 
 
 if __name__ == "__main__":
