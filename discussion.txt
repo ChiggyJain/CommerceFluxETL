@@ -1,4 +1,8 @@
 
+
+Making directory and file commands =>
+mkdir -p services/transformer/app && touch services/transformer/app/main.py
+
 App Server Start Commands =>
 uvicorn services.api.app.main:app --host 0.0.0.0 --port 8000 --reload
 

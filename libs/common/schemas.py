@@ -14,6 +14,19 @@ class CDCEvent(BaseModel):
     payload: dict
 
 
+"""
+Pydantic model that represents CDC (Change Data Capture) metadata
+{
+  "__op": "u",
+  "__table": "students",
+  "__source_ts_ms": 1714000000000,
+  "__deleted": null
+}
+After parsing:
+Alias bridges that gap
+print(cdc.op)
+"""
+
 class CDCMeta(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
     op: Literal["c", "u", "d", "r"] = Field(alias="__op")
@@ -22,6 +35,7 @@ class CDCMeta(BaseModel):
     deleted: Optional[str] = Field(default=None, alias="__deleted")
 
 
+# inheritance concept
 class OrderEvent(CDCMeta):
     id: int
     customer_id: int
@@ -30,7 +44,7 @@ class OrderEvent(CDCMeta):
     created_at: str
     updated_at: str
 
-
+# inheritance concept
 class PaymentEvent(CDCMeta):
     id: int
     order_id: int
@@ -39,3 +53,5 @@ class PaymentEvent(CDCMeta):
     paid_amount: Decimal
     created_at: str
     updated_at: str
+
+    

@@ -16,14 +16,16 @@ class Settings(BaseSettings):
     mysql_password: str = "c"
     mysql_db: str = "commerceflux"
 
-    # kafka related environment variables
-    kafka_bootstrap_servers: str = "localhost:9092"
-
     # redis related environment variables
     redis_host: str = "localhost"
     redis_port: int = 6379
 
+    # kafka related environment variables
+    kafka_bootstrap_servers: str = "localhost:9092"
+
+    # kafka consumer group id means (all consumer will be listed inside this consumer group)
     transformer_group_id: str = "commerceflux-transformer-v1"
+    # kafka topics commas saperated
     transformer_input_topics: str = (
         "commerceflux.cdc.commerceflux.orders,commerceflux.cdc.commerceflux.payments"
     )
