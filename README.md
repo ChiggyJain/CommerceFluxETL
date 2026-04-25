@@ -106,19 +106,43 @@ This project demonstrates senior-level data engineering patterns:
    python3 -m services.loader.app.main
 ```
 
-6. KPI Endpoints
+6. Order creating Endpoints
 ```
-   GET /kpi/daily-sales?from_date=2026-04-25&to_date=2026-04-30
-   GET /kpi/payment-success-rate?from_date=2026-04-25&to_date=2026-04-30
-   GET /kpi/top-customers?from_date=2026-04-25&to_date=2026-04-30
+   POST http://0.0.0.0:8000/app/orders
+   Params:
+   {
+      "customer_id" : "PutHereAnyIntegerNumberOnly",
+      "order_status" : "AnyOnePossibleValueAre['CREATED', 'CONFIRMED', 'PACKED', 'SHIPPED', 'DELIVERED', 'CANCELLED']",
+      "order_amount" : "PutHereAnyAmount"
+   }
 ```
 
-7. Testing
+7. Payment creating Endpoints [After order creation]
+```
+   POST http://0.0.0.0:8000/app/payments
+   Params:
+   {
+      "order_id" : "Put-Here-OrderID-From-Order-Creating-EndPoints",
+      "payment_status" : "AnyOnePossibleValueAre['SUCCESS', 'FAILED', 'PENDING']",
+      "payment_method" : "AnyOnePossibleValueAre['UPI', 'CARD', 'NETBANKING']",
+      "paid_amount" : "Put-Here-OrderAmt-Which-You-Have-Used-Against-Given-OrderID-Only"
+   }
+```
+
+8. KPI Endpoints
+```
+   GET /kpi/daily-sales?from_date=Put-Here-Any-Date(YYYY-MM-DD)&to_date=(YYYY-MM-DD)
+   GET /kpi/payment-success-rate?from_date=Put-Here-Any-Date(YYYY-MM-DD)&to_date=(YYYY-MM-DD)
+   GET /kpi/top-customers?from_date=Put-Here-Any-Date(YYYY-MM-DD)&to_date=(YYYY-MM-DD)
+```
+
+9. Testing
 ```
    pytest -q tests/unit
    pytest -q tests/integration/test_kpi_updater.py
 ```
-8. Kafka UI
+
+10. Kafka UI
 ```
    http://localhost:8080
 ```
