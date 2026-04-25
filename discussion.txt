@@ -38,7 +38,7 @@ INSERT INTO payments
     order_id, payment_status, payment_method, paid_amount
 ) 
 VALUES (
-    1, 'SUCCESS', 'UPI', 499.99
+    3, 'SUCCESS', 'UPI', 499.99
 )
 ON DUPLICATE KEY UPDATE
 payment_status = VALUES(payment_status),
